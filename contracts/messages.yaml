@@ -1,0 +1,95 @@
+# The messages that Java (the backend) and Python (the AI worker) send each other through Temporal.
+# This is the only place to change them. Afterwards run:  python contracts/generate.py
+#
+# Types: text, whole, yes_no, any, or a name from this file. "[]" means a list; "?" means it may be
+# missing. Dates are text, such as 2026-12-01.
+
+enums:
+  QuestionKind: [EXPLAIN_CHANGE, CLARIFY, CANNOT_ANSWER]
+  Direction: [FELL, ROSE, UNKNOWN]
+  Part: [COUNT, AVERAGE, SEPARATE]
+  Verdict: [SUPPORTED, RULED_OUT, NOT_SETTLED]
+  Unit: [COUNT, MONEY, PERCENT, DATE, TEXT]
+  Calculation: [CELL, SUM, DIFFERENCE, SHARE, PERCENT_CHANGE]
+  Outcome: [COMPLETE, PARTIAL, CANT_ANSWER, FAILED]
+
+records:
+  # --- What the AI is told about ---
+  Column: {name: text, about: text}
+  Table: {name: text, about: text, columns: "Column[]", joins: "text[]"}
+  Metric:
+    about: The approved definition of a business number. The backend owns these; the AI can't change them.
+    fields: {name: text, also_called: "text[]", version: whole, meaning: text, table: text,
+             only_rows_where: text, time_column: text, total: text, count_name: text, average_name: text}
+  Period:
+    about: day_after is the first day that is not included, which is easier to use in SQL.
+    fields: {name: text, first_day: text, last_day: text, day_after: text}
+  Figure:
+    about: A number that code worked out from stored evidence. "shown" is ready for people to read.
+    fields: {name: text, label: text, unit: Unit, value: text, shown: text, how: text, evidence: "text[]"}
+  Change:
+    about: The measured change, and how much of it the count and the average account for.
+    fields: {metric: text, earlier: Period, later: Period, direction: Direction, figures: "Figure[]"}
+  Evidence:
+    about: One query and the start of its result. The full result stays in the evidence store.
+    fields: {id: text, purpose: text, sql: text, ok: yes_no, problem: "text?", ran_at: "text?",
+             columns: "text[]", rows: "any[][]", row_count: whole, cut_off: yes_no}
+
+  # --- 1. Understand the question ---
+  Clarification: {question: text, answer: text}
+  UnderstandRequest: {question: text, today: text, clarifications: "Clarification[]", metrics: "Metric[]"}
+  UnderstandReply:
+    fields: {kind: QuestionKind, metric: "text?", asked_direction: Direction,
+             first_day: "text?", last_day: "text?", compare_first_day: "text?", compare_last_day: "text?",
+             ask_person: "text?", missing_data: "text?", assumptions: "text[]", ai: "text?"}
+
+  # --- 2. Plan: list possible explanations ---
+  Hypothesis:
+    about: >-
+      part says what it would explain. COUNT is fewer or more of them, AVERAGE is a lower or higher
+      average, and SEPARATE is worth knowing but not part of the metric.
+    fields: {id: text, statement: text, part: Part}
+  PlanRequest: {question: text, metric: Metric, change: Change, tables: "Table[]"}
+  PlanReply: {hypotheses: "Hypothesis[]"}
+
+  # --- 3. Investigate one explanation: ask for a query, or conclude ---
+  FigureInput:
+    about: Either one cell of a result (evidence, row and column; the first row is 0) or the name of an earlier figure.
+    fields: {evidence: "text?", row: "whole?", column: "text?", figure: "text?"}
+  FigureRequest:
+    about: >-
+      A figure the AI wants to mention. It says where the number comes from and never types the number.
+      DIFFERENCE is first minus second. SHARE is first as a percent of second. PERCENT_CHANGE is from
+      first to second.
+    fields: {name: text, label: text, unit: Unit, calculation: Calculation, inputs: "FigureInput[]"}
+  Query: {purpose: text, sql: text}
+  Conclusion:
+    about: Figures appear in the explanation by name, such as {south_fall}.
+    fields: {verdict: Verdict, explanation: text, figures: "FigureRequest[]", evidence: "text[]"}
+  InvestigateRequest:
+    fields: {question: text, metric: Metric, change: Change, hypothesis: Hypothesis, tables: "Table[]",
+             evidence: "Evidence[]", queries_left: whole, problems: "text[]"}
+  InvestigateReply:
+    about: Exactly one of the two is filled in.
+    fields: {query: "Query?", conclusion: "Conclusion?"}
+
+  # --- 4. Review: a second look for wrong joins, missing filters and claims without evidence ---
+  Finding:
+    fields: {hypothesis: Hypothesis, verdict: Verdict, explanation: text, figures: "Figure[]",
+             evidence: "text[]", note: "text?"}
+  ReviewRequest: {question: text, metric: Metric, change: Change, tables: "Table[]",
+                  findings: "Finding[]", evidence: "Evidence[]"}
+  ReviewProblem: {hypothesis: text, problem: text}
+  ReviewReply: {problems: "ReviewProblem[]"}
+
+  # --- 5. Report ---
+  WriteRequest: {question: text, change: Change, findings: "Finding[]", problems: "text[]"}
+  WriteReply:
+    about: Both texts name figures, such as {total_later}. {total_change|size} leaves out the minus sign.
+    fields: {headline: text, summary: text}
+  EvidenceNote: {id: text, purpose: text, sql: text, ok: yes_no, problem: "text?", ran_at: "text?",
+                 row_count: whole, cut_off: yes_no}
+  Report:
+    fields: {question: text, outcome: Outcome, headline: text, summary: text, assumptions: "text[]",
+             metric: "Metric?", change: "Change?", findings: "Finding[]", unfinished: "text[]",
+             evidence: "EvidenceNote[]", ai: text}

@@ -3,7 +3,9 @@ package dev.querymind.gateway.datasource;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import dev.querymind.gateway.GatewayProperties;
 import dev.querymind.gateway.GatewayProperties.DataSourceSettings;
@@ -54,7 +56,13 @@ public class DataSourceRegistry {
                 .query((row, n) -> new Stored(row.getString(1), row.getString(2), row.getBytes(3)))
                 .optional()
                 .map(s -> open.computeIfAbsent(id, key -> new CustomerDatabase(id, s.url(), s.username(),
-                        cipher.decrypt(s.passwordEncrypted(), id), properties.limits())));
+                        cipher.decrypt(s.passwordEncrypted(), id), properties.limits(),
+                        freeTextColumns(id))));
+    }
+
+    private Set<String> freeTextColumns(String id) {
+        return properties.dataSources().stream().filter(s -> s.id().equals(id))
+                .flatMap(s -> s.freeTextColumns().stream()).collect(Collectors.toSet());
     }
 
     @PreDestroy

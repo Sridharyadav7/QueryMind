@@ -37,12 +37,18 @@ public record GatewayProperties(
             @NotNull Duration waitForTurn) {
     }
 
+    /** @param freeTextColumns columns people type into, as schema.table.column */
     public record DataSourceSettings(
             @NotBlank String id,
             @NotBlank String companyId,
             @NotBlank String url,
             @NotBlank String username,
-            @NotBlank String password) {
+            @NotBlank String password,
+            List<String> freeTextColumns) {
+
+        public DataSourceSettings {
+            freeTextColumns = freeTextColumns == null ? List.of() : List.copyOf(freeTextColumns);
+        }
     }
 
     /** Keeps secrets out of logs. */

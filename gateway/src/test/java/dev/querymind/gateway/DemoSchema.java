@@ -34,11 +34,12 @@ public final class DemoSchema {
 
     private static List<Column> columns(String spec) {
         return Arrays.stream(spec.split(" ")).map(c -> c.split(":")).map(c -> switch (c[1]) {
-            case "i" -> new Column(c[0], Types.INTEGER, 10, 0);
-            case "n" -> new Column(c[0], Types.NUMERIC, 12, 2);
-            case "d" -> new Column(c[0], Types.DATE, 13, 0);
-            case "t" -> new Column(c[0], Types.TIMESTAMP, 29, 6);
-            default -> new Column(c[0], Types.VARCHAR, Integer.MAX_VALUE, 0);
+            case "i" -> new Column(c[0], Types.INTEGER, 10, 0, false);
+            case "n" -> new Column(c[0], Types.NUMERIC, 12, 2, false);
+            case "d" -> new Column(c[0], Types.DATE, 13, 0, false);
+            case "t" -> new Column(c[0], Types.TIMESTAMP, 29, 6, false);
+            default -> new Column(c[0], Types.VARCHAR, Integer.MAX_VALUE, 0,
+                    c[0].equals("review_text"));
         }).toList();
     }
 

@@ -2,6 +2,7 @@ package dev.querymind.gateway;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ import dev.querymind.gateway.datasource.CustomerDatabase;
 import dev.querymind.gateway.datasource.CustomerDatabase.Result;
 import dev.querymind.gateway.datasource.DataSourceRegistry;
 import dev.querymind.gateway.sql.CalciteSqlChecker;
+import dev.querymind.gateway.sql.CheckedQuery;
 import dev.querymind.gateway.sql.SqlChecker;
 import dev.querymind.gateway.sql.VisibleSchema;
 import org.slf4j.Logger;
@@ -44,13 +46,13 @@ public class QueryService {
                     .orElseThrow(QueryService::noAccess);
             Map<String, List<String>> allowed = policy.allowed(request.dataSourceId(), request.role())
                     .orElseThrow(QueryService::noAccess);
-            String sql = checker.check(request.sql(), visible(database.tables(), allowed));
+            CheckedQuery query = checker.check(request.sql(), visible(database.tables(), allowed));
 
-            audit.allowed(queryId, request, sql);
-            Result result = database.run(sql);
+            audit.allowed(queryId, request, query.sql());
+            Result result = database.run(query);
             long millis = Duration.between(started, Instant.now()).toMillis();
             audit.finished(queryId, request, result.rows().size(), millis);
-            return new QueryResponse(queryId, "OK", null, null, sql, started, millis,
+            return new QueryResponse(queryId, "OK", null, null, query.sql(), started, millis,
                     result.columns(), result.rows(), result.rows().size(), result.truncated());
         } catch (RefusedException e) {
             audit.refused(queryId, request, e.reason().name(), e.getMessage());
@@ -61,6 +63,22 @@ public class QueryService {
                     Duration.between(started, Instant.now()).toMillis());
             return QueryResponse.problem(queryId, "FAILED", e.failure().name(), e.getMessage());
         }
+    }
+
+    /** What one role may see in a database. It holds names only, no data. */
+    public List<VisibleTable> tables(String companyId, String dataSourceId, String role) {
+        CustomerDatabase database = dataSources.find(companyId, dataSourceId)
+                .orElseThrow(QueryService::noAccess);
+        Map<String, List<String>> allowed = policy.allowed(dataSourceId, role)
+                .orElseThrow(QueryService::noAccess);
+        List<VisibleTable> tables = new ArrayList<>();
+        visible(database.tables(), allowed).schemas().forEach((schema, found) ->
+                found.forEach((table, columns) -> tables.add(new VisibleTable(schema + "." + table,
+                        columns.stream().map(VisibleSchema.Column::name).toList()))));
+        return tables;
+    }
+
+    public record VisibleTable(String name, List<String> columns) {
     }
 
     private static RefusedException noAccess() {

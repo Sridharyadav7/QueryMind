@@ -34,6 +34,8 @@ gateway:
       url: ${STORE_DB_URL}
       username: querymind_reader
       password: ${STORE_DB_READER_PASSWORD}
+      # People type into these, so names, emails and phone numbers in them are hidden.
+      free-text-columns: [store.product_reviews.review_text]
 
 management:
   endpoints:

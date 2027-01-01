@@ -8,6 +8,7 @@ import java.util.Set;
 
 import dev.querymind.gateway.RefusalReason;
 import dev.querymind.gateway.RefusedException;
+import dev.querymind.gateway.sql.CheckedQuery;
 import dev.querymind.gateway.sql.SqlChecker;
 import dev.querymind.gateway.sql.VisibleSchema;
 import net.sf.jsqlparser.JSQLParserException;
@@ -32,7 +33,7 @@ final class JSqlParserChecker implements SqlChecker {
             "percentile_cont", "upper", "lower", "trim", "substring");
 
     @Override
-    public String check(String sql, VisibleSchema schema) {
+    public CheckedQuery check(String sql, VisibleSchema schema) {
         Statements statements;
         try {
             statements = CCJSqlParserUtil.parseStatements(sql);
@@ -64,7 +65,7 @@ final class JSqlParserChecker implements SqlChecker {
                 throw refused(RefusalReason.NOT_ALLOWED_OR_UNKNOWN, "function " + function);
             }
         }
-        return select.toString();
+        return new CheckedQuery(select.toString(), Set.of());
     }
 
     private static String plain(String name) {

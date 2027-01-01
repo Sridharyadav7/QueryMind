@@ -6,11 +6,14 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
@@ -19,6 +22,8 @@ import com.zaxxer.hikari.HikariDataSource;
 import dev.querymind.gateway.GatewayProperties.Limits;
 import dev.querymind.gateway.QueryFailedException;
 import dev.querymind.gateway.QueryFailedException.Failure;
+import dev.querymind.gateway.privacy.PrivateDetails;
+import dev.querymind.gateway.sql.CheckedQuery;
 import dev.querymind.gateway.sql.VisibleSchema;
 import org.postgresql.util.PSQLState;
 
@@ -38,11 +43,15 @@ public final class CustomerDatabase implements AutoCloseable {
     private final HikariDataSource pool;
     private final Semaphore turns;
     private final Limits limits;
+    private final Set<String> freeTextColumns;
     private volatile Map<String, List<VisibleSchema.Column>> tables;
     private volatile long tablesReadAt;
 
-    public CustomerDatabase(String id, String url, String username, String password, Limits limits) {
+    /** @param freeTextColumns columns people type into, as schema.table.column */
+    public CustomerDatabase(String id, String url, String username, String password, Limits limits,
+            Set<String> freeTextColumns) {
         this.limits = limits;
+        this.freeTextColumns = freeTextColumns;
         this.turns = new Semaphore(limits.queriesAtOnce(), true);
         HikariConfig config = new HikariConfig();
         config.setPoolName("customer-" + id);
@@ -81,6 +90,7 @@ public final class CustomerDatabase implements AutoCloseable {
 
     private Map<String, List<VisibleSchema.Column>> readTables() {
         Map<String, List<VisibleSchema.Column>> found = new LinkedHashMap<>();
+        Set<String> notFound = new HashSet<>(freeTextColumns);
         try (Connection db = pool.getConnection();
              ResultSet row = db.getMetaData().getColumns(null, null, "%", "%")) {
             while (row.next()) {
@@ -88,12 +98,19 @@ public final class CustomerDatabase implements AutoCloseable {
                 if (schema.equals("pg_catalog") || schema.equals("information_schema")) {
                     continue;
                 }
-                found.computeIfAbsent(schema + "." + row.getString("TABLE_NAME"), t -> new ArrayList<>())
-                        .add(new VisibleSchema.Column(row.getString("COLUMN_NAME"),
-                                row.getInt("DATA_TYPE"), row.getInt("COLUMN_SIZE"),
-                                row.getInt("DECIMAL_DIGITS")));
+                String table = schema + "." + row.getString("TABLE_NAME");
+                String column = row.getString("COLUMN_NAME");
+                found.computeIfAbsent(table, t -> new ArrayList<>())
+                        .add(new VisibleSchema.Column(column, row.getInt("DATA_TYPE"),
+                                row.getInt("COLUMN_SIZE"), row.getInt("DECIMAL_DIGITS"),
+                                notFound.remove(table + "." + column)));
             }
             db.rollback();
+            if (!notFound.isEmpty()) {
+                // A misspelled name here would let private details through, so stop instead.
+                throw new QueryFailedException(Failure.DATABASE_ERROR,
+                        "The gateway's settings name a text column that this database doesn't have.");
+            }
             return found;
         } catch (SQLException e) {
             throw failure(e);
@@ -101,12 +118,12 @@ public final class CustomerDatabase implements AutoCloseable {
     }
 
     /** Runs SQL that the checker has already approved and rebuilt. */
-    public Result run(String checkedSql) {
+    public Result run(CheckedQuery query) {
         long deadline = System.nanoTime() + limits.queryTime().toNanos();
         takeTurn();
         try (Connection db = pool.getConnection()) {
             try {
-                return runInTransaction(db, checkedSql, deadline);
+                return runInTransaction(db, query, deadline);
             } finally {
                 db.rollback();
             }
@@ -130,7 +147,7 @@ public final class CustomerDatabase implements AutoCloseable {
         }
     }
 
-    private Result runInTransaction(Connection db, String sql, long deadline) throws SQLException {
+    private Result runInTransaction(Connection db, CheckedQuery checked, long deadline) throws SQLException {
         long left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
         if (left <= 0) {
             throw timedOut();
@@ -138,21 +155,29 @@ public final class CustomerDatabase implements AutoCloseable {
         try (Statement setting = db.createStatement()) {
             setting.execute("SET LOCAL statement_timeout = " + left);
         }
-        try (PreparedStatement query = db.prepareStatement(sql)) {
+        try (PreparedStatement query = db.prepareStatement(checked.sql())) {
             query.setEscapeProcessing(false);
             query.setFetchSize(ROWS_PER_FETCH); // read in pages instead of all at once
             query.setMaxRows(limits.rows() + 1); // one more, to know whether anything was cut off
             try (ResultSet found = query.executeQuery()) {
-                return read(found, deadline);
+                return read(found, checked.freeTextAt(), deadline);
             }
         }
     }
 
-    private Result read(ResultSet found, long deadline) throws SQLException {
+    private Result read(ResultSet found, Set<Integer> freeTextAt, long deadline) throws SQLException {
         ResultSetMetaData meta = found.getMetaData();
         List<ResultColumn> columns = new ArrayList<>();
         for (int i = 1; i <= meta.getColumnCount(); i++) {
             columns.add(new ResultColumn(meta.getColumnLabel(i), meta.getColumnTypeName(i)));
+        }
+        boolean[] hide = new boolean[columns.size()];
+        for (int at : freeTextAt) {
+            hide[at] = switch (meta.getColumnType(at + 1)) {
+                case Types.DATE, Types.TIME, Types.TIMESTAMP, Types.TIME_WITH_TIMEZONE,
+                     Types.TIMESTAMP_WITH_TIMEZONE -> false; // can't hold text
+                default -> true;
+            };
         }
         long bytesLeft = limits.resultMegabytes() * 1_000_000L;
         List<List<Object>> rows = new ArrayList<>();
@@ -167,7 +192,7 @@ public final class CustomerDatabase implements AutoCloseable {
             for (int i = 1; i <= columns.size(); i++) {
                 Object value = plain(found, i);
                 bytesLeft -= value instanceof String text ? 2L * text.length() : 16;
-                row.add(value);
+                row.add(hide[i - 1] && value instanceof String text ? PrivateDetails.hide(text) : value);
             }
             if (bytesLeft < 0) {
                 throw new QueryFailedException(Failure.TOO_LARGE, "The result is larger than "

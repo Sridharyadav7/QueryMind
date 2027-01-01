@@ -1,9 +1,9 @@
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
 COPY pom.xml .
-RUN mvn -q -B dependency:go-offline
 COPY src/main src/main
-RUN mvn -q -B package -Dmaven.test.skip=true
+# The cache keeps downloaded libraries between builds, also when a download breaks off halfway.
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -ntp package -Dmaven.test.skip=true
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app

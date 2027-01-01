@@ -1,0 +1,22 @@
+# What the demo store's business words mean. The AI never makes up a definition: if a word isn't
+# here, QueryMind says so.
+#
+# To change a definition, add a new version at the end and keep the old ones. Every report says
+# which version it used.
+
+currency: "₹"
+time_zone: Asia/Kolkata
+
+metrics:
+  - name: revenue
+    also_called: [sales, turnover]
+    versions:
+      - version: 1
+        approved: "2026-12-31, in the QueryMind requirements"
+        meaning: Value of completed orders, after discounts and with shipping, before refunds
+        table: store.orders
+        only_rows_where: status = 'completed'
+        time_column: ordered_at
+        total: total_amount        # added up, this is the metric
+        count_name: completed orders
+        average_name: average order value

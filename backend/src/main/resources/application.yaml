@@ -1,0 +1,31 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: querymind-backend
+  threads:
+    virtual:
+      enabled: true
+  # The backend's own database. It runs as a limited user; only Flyway signs in as the owner.
+  datasource:
+    url: ${BACKEND_DB_URL}
+    username: backend_app
+    password: ${BACKEND_DB_APP_PASSWORD}
+  flyway:
+    url: ${BACKEND_DB_URL}
+    user: backend_owner
+    password: ${BACKEND_DB_OWNER_PASSWORD}
+
+backend:
+  api-token: ${BACKEND_API_TOKEN}
+  gateway-url: ${GATEWAY_URL}
+  gateway-token: ${GATEWAY_API_TOKEN}
+  temporal: ${TEMPORAL_ADDRESS}
+  evidence: ${EVIDENCE_FOLDER}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

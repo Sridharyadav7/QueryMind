@@ -1,0 +1,297 @@
+[
+  {
+    "question": "Why did revenue fall in December 2026?",
+    "outcomes": [
+      "COMPLETE"
+    ],
+    "figures": {
+      "total_earlier": 5000000,
+      "total_later": 3800000,
+      "from_count": -1000000.0,
+      "from_average": -200000.0
+    },
+    "findings": [
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "South",
+          "Cotton Kurta",
+          "Slim Fit Jeans",
+          "Everyday Sneakers",
+          "Canvas Backpack",
+          "Printed Saree",
+          "Graphic T-Shirt"
+        ]
+      },
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "YEAREND"
+        ]
+      },
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "Trail Running Shoes",
+          "4,00,000"
+        ]
+      },
+      {
+        "verdict": "RULED_OUT",
+        "mentions": [
+          "arketing"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Why did sales drop in December 2026?",
+    "outcomes": [
+      "COMPLETE"
+    ],
+    "figures": {
+      "total_earlier": 5000000,
+      "total_later": 3800000,
+      "from_count": -1000000.0,
+      "from_average": -200000.0
+    },
+    "findings": [
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "South",
+          "Cotton Kurta",
+          "Slim Fit Jeans",
+          "Everyday Sneakers",
+          "Canvas Backpack",
+          "Printed Saree",
+          "Graphic T-Shirt"
+        ]
+      },
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "YEAREND"
+        ]
+      },
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "Trail Running Shoes",
+          "4,00,000"
+        ]
+      },
+      {
+        "verdict": "RULED_OUT",
+        "mentions": [
+          "arketing"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "How are we doing?",
+    "answer": "Revenue in December 2026",
+    "outcomes": [
+      "COMPLETE"
+    ],
+    "figures": {
+      "total_earlier": 5000000,
+      "total_later": 3800000,
+      "from_count": -1000000.0,
+      "from_average": -200000.0
+    },
+    "findings": [
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "South",
+          "Cotton Kurta",
+          "Slim Fit Jeans",
+          "Everyday Sneakers",
+          "Canvas Backpack",
+          "Printed Saree",
+          "Graphic T-Shirt"
+        ]
+      },
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "YEAREND"
+        ]
+      },
+      {
+        "verdict": "SUPPORTED",
+        "mentions": [
+          "Trail Running Shoes",
+          "4,00,000"
+        ]
+      },
+      {
+        "verdict": "RULED_OUT",
+        "mentions": [
+          "arketing"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Why did revenue fall in December 2026?",
+    "role": "support",
+    "outcomes": [
+      "COMPLETE",
+      "PARTIAL"
+    ],
+    "figures": {
+      "total_earlier": 5000000,
+      "total_later": 3800000,
+      "from_count": -1000000.0,
+      "from_average": -200000.0
+    },
+    "never_mentions": [
+      "inventory_daily",
+      "marketing_spend"
+    ]
+  },
+  {
+    "question": "Why did revenue fall in February 2025?",
+    "outcomes": [
+      "COMPLETE",
+      "PARTIAL",
+      "CANT_ANSWER"
+    ],
+    "figures": {
+      "total_earlier": 2940000,
+      "total_later": 2850000,
+      "from_count": -98000.0,
+      "from_average": 8000.0
+    }
+  },
+  {
+    "question": "Why did revenue fall in June 2025?",
+    "outcomes": [
+      "COMPLETE",
+      "PARTIAL",
+      "CANT_ANSWER"
+    ],
+    "figures": {
+      "total_earlier": 3170000,
+      "total_later": 3120000,
+      "from_count": -49531.25,
+      "from_average": -468.75
+    }
+  },
+  {
+    "question": "Why did revenue fall in November 2025?",
+    "outcomes": [
+      "COMPLETE",
+      "PARTIAL",
+      "CANT_ANSWER"
+    ],
+    "figures": {
+      "total_earlier": 3910000,
+      "total_later": 3690000,
+      "from_count": -200512.82,
+      "from_average": -19487.18
+    }
+  },
+  {
+    "question": "Why did revenue fall in December 2025?",
+    "outcomes": [
+      "COMPLETE",
+      "PARTIAL",
+      "CANT_ANSWER"
+    ],
+    "figures": {
+      "total_earlier": 3690000,
+      "total_later": 3580000,
+      "from_count": -99729.73,
+      "from_average": -10270.27
+    }
+  },
+  {
+    "question": "Why did revenue fall in February 2026?",
+    "outcomes": [
+      "COMPLETE",
+      "PARTIAL",
+      "CANT_ANSWER"
+    ],
+    "figures": {
+      "total_earlier": 3780000,
+      "total_later": 3740000,
+      "from_count": -49736.84,
+      "from_average": 9736.84
+    }
+  },
+  {
+    "question": "Why did revenue rise in October 2026?",
+    "outcomes": [
+      "COMPLETE",
+      "PARTIAL",
+      "CANT_ANSWER"
+    ],
+    "figures": {
+      "total_earlier": 4540000,
+      "total_later": 4910000,
+      "from_count": 349230.77,
+      "from_average": 20769.23
+    }
+  },
+  {
+    "question": "Why did revenue fall in November 2026?",
+    "outcomes": [
+      "COMPLETE"
+    ],
+    "figures": {
+      "total_earlier": 4910000,
+      "total_later": 5000000
+    },
+    "headline": "rose"
+  },
+  {
+    "question": "Why did revenue fall in March 2026?",
+    "outcomes": [
+      "COMPLETE"
+    ],
+    "figures": {
+      "total_earlier": 3740000,
+      "total_later": 3930000
+    },
+    "headline": "rose"
+  },
+  {
+    "question": "Why did revenue rise in December 2026?",
+    "outcomes": [
+      "COMPLETE"
+    ],
+    "figures": {
+      "total_earlier": 5000000,
+      "total_later": 3800000
+    },
+    "headline": "fell"
+  },
+  {
+    "question": "Did a competitor's sale hurt us?",
+    "outcomes": [
+      "CANT_ANSWER"
+    ]
+  },
+  {
+    "question": "Why did profit fall in December 2026?",
+    "outcomes": [
+      "CANT_ANSWER"
+    ]
+  },
+  {
+    "question": "Why did customer satisfaction fall in December 2026?",
+    "outcomes": [
+      "CANT_ANSWER"
+    ]
+  },
+  {
+    "question": "Why did revenue fall in January 2025?",
+    "outcomes": [
+      "CANT_ANSWER"
+    ]
+  }
+]

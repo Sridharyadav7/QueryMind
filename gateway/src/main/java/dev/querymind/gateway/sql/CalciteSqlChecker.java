@@ -4,10 +4,14 @@ import static org.apache.calcite.sql.type.OperandTypes.family;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import dev.querymind.gateway.RefusalReason;
 import dev.querymind.gateway.RefusedException;
@@ -135,15 +139,15 @@ public final class CalciteSqlChecker implements SqlChecker {
             };
 
     @Override
-    public String check(String sql, VisibleSchema schema) {
+    public CheckedQuery check(String sql, VisibleSchema schema) {
         if (sql.length() > MAX_LENGTH) {
             throw new RefusedException(RefusalReason.UNSUPPORTED_SQL,
                     "The query is longer than " + MAX_LENGTH + " characters.");
         }
         try {
-            String rebuilt = checkOnce(sql, schema);
+            CheckedQuery rebuilt = checkOnce(sql, schema);
             // What we send must itself pass, and must mean the same thing to us.
-            if (!checkOnce(rebuilt, schema).equals(rebuilt)) {
+            if (!checkOnce(rebuilt.sql(), schema).equals(rebuilt)) {
                 throw new RefusedException(RefusalReason.UNSUPPORTED_SQL,
                         "The query can't be rewritten safely. Try writing it more simply.");
             }
@@ -154,16 +158,53 @@ public final class CalciteSqlChecker implements SqlChecker {
         }
     }
 
-    private static String checkOnce(String sql, VisibleSchema schema) {
+    private static CheckedQuery checkOnce(String sql, VisibleSchema schema) {
         SqlNode query = parse(sql);
-        SqlNode checked = matchNames(query, schema);
+        SqlValidator validator = validator(schema);
+        SqlNode checked = matchNames(query, validator);
         checked.accept(new AllowListVisitor());
-        return checked.toSqlString(c -> c.withDialect(DIALECT)
+        String rebuilt = checked.toSqlString(c -> c.withDialect(DIALECT)
                 .withQuoteAllIdentifiers(true)
                 .withAlwaysUseParentheses(false)
                 .withClauseStartsLine(false)
                 .withLineFolding(org.apache.calcite.sql.SqlWriterConfig.LineFolding.WIDE)
                 .withIndentation(0)).getSql().replace("\r\n", "\n");
+        return new CheckedQuery(rebuilt, freeTextAt(checked, validator, schema));
+    }
+
+    /**
+     * Finds the result columns that may hold text people typed. If the query touches such text
+     * anywhere, every result column counts, except one that is plainly a different table column.
+     */
+    private static Set<Integer> freeTextAt(SqlNode checked, SqlValidator validator,
+            VisibleSchema schema) {
+        Set<List<String>> freeText = new HashSet<>();
+        schema.schemas().forEach((name, tables) -> tables.forEach((table, columns) -> columns.stream()
+                .filter(VisibleSchema.Column::freeText)
+                .forEach(c -> freeText.add(List.of(name, table, c.name())))));
+        Set<String> names = freeText.stream().map(List::getLast).collect(Collectors.toSet());
+        boolean[] touched = {false};
+        checked.accept(new SqlBasicVisitor<Void>() {
+            @Override
+            public Void visit(SqlIdentifier id) {
+                touched[0] |= names.contains(id.names.getLast());
+                return null;
+            }
+        });
+        if (!touched[0]) {
+            return Set.of();
+        }
+        List<List<String>> origins = validator.getFieldOrigins(checked);
+        int columns = validator.getValidatedNodeType(checked).getFieldCount();
+        Set<Integer> found = new TreeSet<>();
+        for (int i = 0; i < columns; i++) {
+            List<String> origin = i < origins.size() ? origins.get(i) : null;
+            if (origin == null || origin.size() < 3
+                    || freeText.contains(origin.subList(origin.size() - 3, origin.size()))) {
+                found.add(i);
+            }
+        }
+        return found;
     }
 
     private static SqlNode parse(String sql) {
@@ -233,7 +274,7 @@ public final class CalciteSqlChecker implements SqlChecker {
         return new RefusedException(RefusalReason.NOT_A_SINGLE_SELECT, message);
     }
 
-    private static SqlNode matchNames(SqlNode query, VisibleSchema schema) {
+    private static SqlValidator validator(VisibleSchema schema) {
         RelDataTypeFactory types = new JavaTypeFactoryImpl(DIALECT.getTypeSystem()) {
             @Override
             public Charset getDefaultCharset() {
@@ -248,13 +289,16 @@ public final class CalciteSqlChecker implements SqlChecker {
         // With one schema, its name may be left out: "orders" means "store.orders".
         List<String> defaultSchema = schema.schemas().size() == 1
                 ? List.copyOf(schema.schemas().keySet()) : List.of();
-        SqlValidator validator = SqlValidatorUtil.newValidator(OPERATORS,
+        return SqlValidatorUtil.newValidator(OPERATORS,
                 new CalciteCatalogReader(root, defaultSchema, types, CATALOGUE), types,
                 SqlValidator.Config.DEFAULT
                         .withConformance(CONFORMANCE)
                         .withCallRewrite(false)
                         .withTypeCoercionFactory(NoAddedCasts::new)
                         .withIdentifierExpansion(true));
+    }
+
+    private static SqlNode matchNames(SqlNode query, SqlValidator validator) {
         try {
             return validator.validate(query);
         } catch (CalciteContextException e) {
