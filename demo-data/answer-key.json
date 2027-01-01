@@ -1,0 +1,69 @@
+{
+  "company_id": "demo-store",
+  "question": "Why did revenue fall in December?",
+  "november_2026": {
+    "completed_orders": 5000,
+    "revenue": 5000000,
+    "average_order_value": 1000.0,
+    "orders_by_region": {
+      "East": 800,
+      "North": 1300,
+      "South": 1500,
+      "West": 1400
+    },
+    "average_discount": 20.24,
+    "average_before_discount": 1020.24,
+    "refunds": 200000,
+    "refunds_for_product_defect": 0,
+    "marketing_spend": 320000
+  },
+  "december_2026": {
+    "completed_orders": 4000,
+    "revenue": 3800000,
+    "average_order_value": 950.0,
+    "orders_by_region": {
+      "East": 795,
+      "North": 1295,
+      "South": 510,
+      "West": 1400
+    },
+    "average_discount": 81.08,
+    "average_before_discount": 1031.08,
+    "refunds": 400000,
+    "refunds_for_product_defect": 200000,
+    "marketing_spend": 323000
+  },
+  "revenue_change": -1200000,
+  "split": {
+    "fewer_orders": -1000000,
+    "lower_order_value": -200000
+  },
+  "planted_causes": [
+    {
+      "effect": "fewer orders",
+      "cause": "best sellers out of stock in the South",
+      "from": "2026-12-02",
+      "to": "2026-12-31",
+      "products": [
+        "Cotton Kurta",
+        "Slim Fit Jeans",
+        "Everyday Sneakers",
+        "Canvas Backpack",
+        "Printed Saree",
+        "Graphic T-Shirt"
+      ]
+    },
+    {
+      "effect": "lower order value",
+      "cause": "year-end coupon (YEAREND)"
+    },
+    {
+      "effect": "higher refunds, which are not part of revenue",
+      "cause": "faulty product: Trail Running Shoes"
+    }
+  ],
+  "false_lead": "marketing spend hardly changed",
+  "cannot_be_answered": [
+    "Did a competitor's sale hurt us?"
+  ]
+}

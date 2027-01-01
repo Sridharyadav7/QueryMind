@@ -1,0 +1,42 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: querymind-gateway
+  threads:
+    virtual:
+      enabled: true
+  # The gateway's own database. It runs as a limited user; only Flyway, which creates the
+  # tables, signs in as the owner.
+  datasource:
+    url: ${GATEWAY_DB_URL}
+    username: gateway_app
+    password: ${GATEWAY_DB_APP_PASSWORD}
+  flyway:
+    url: ${GATEWAY_DB_URL}
+    user: gateway_owner
+    password: ${GATEWAY_DB_OWNER_PASSWORD}
+
+gateway:
+  api-token: ${GATEWAY_API_TOKEN}
+  master-key: ${GATEWAY_MASTER_KEY}
+  policy: classpath:access-policy.yaml
+  limits:
+    query-time: 30s
+    rows: 10000
+    result-megabytes: 20
+    queries-at-once: 3
+    wait-for-turn: 5s
+  data-sources:
+    - id: demo-store-sales
+      company-id: demo-store
+      url: ${STORE_DB_URL}
+      username: querymind_reader
+      password: ${STORE_DB_READER_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
