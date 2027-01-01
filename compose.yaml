@@ -1,0 +1,72 @@
+# Starts stage 1 of QueryMind. Use start.ps1, which creates the passwords first.
+# The two databases are kept apart on purpose: store-db belongs to the customer, gateway-db to us.
+
+name: querymind
+
+services:
+  store-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: store
+      POSTGRES_USER: store_admin
+      POSTGRES_PASSWORD: ${STORE_DB_ADMIN_PASSWORD:?Run start.ps1}
+    volumes: [store-data:/var/lib/postgresql]
+    networks: [store]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, store_admin, -d, store]
+      interval: 2s
+      retries: 30
+
+  demo-data:
+    build: demo-data
+    environment:
+      STORE_ADMIN_URL: postgresql://store_admin:${STORE_DB_ADMIN_PASSWORD}@store-db/store
+      STORE_READER_PASSWORD: ${STORE_DB_READER_PASSWORD}
+    networks: [store]
+    depends_on:
+      store-db: {condition: service_healthy}
+
+  gateway-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: gateway
+      POSTGRES_USER: gateway_owner
+      POSTGRES_PASSWORD: ${GATEWAY_DB_OWNER_PASSWORD:?Run start.ps1}
+      GATEWAY_DB_APP_PASSWORD: ${GATEWAY_DB_APP_PASSWORD}
+    volumes:
+      - gateway-data:/var/lib/postgresql
+      - ./infra/gateway-db-users.sh:/docker-entrypoint-initdb.d/gateway-db-users.sh:ro
+    networks: [gateway]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, gateway_owner, -d, gateway]
+      interval: 2s
+      retries: 30
+
+  gateway:
+    build: gateway
+    environment:
+      GATEWAY_DB_URL: jdbc:postgresql://gateway-db/gateway
+      GATEWAY_DB_OWNER_PASSWORD: ${GATEWAY_DB_OWNER_PASSWORD}
+      GATEWAY_DB_APP_PASSWORD: ${GATEWAY_DB_APP_PASSWORD}
+      GATEWAY_API_TOKEN: ${GATEWAY_API_TOKEN}
+      GATEWAY_MASTER_KEY: ${GATEWAY_MASTER_KEY}
+      STORE_DB_URL: jdbc:postgresql://store-db/store
+      STORE_DB_READER_PASSWORD: ${STORE_DB_READER_PASSWORD}
+    ports: ["127.0.0.1:8081:8081"] # only this computer can reach it
+    networks: [store, gateway]
+    mem_limit: 768m
+    depends_on:
+      demo-data: {condition: service_completed_successfully}
+      gateway-db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 3s
+      retries: 40
+
+volumes:
+  store-data:
+  gateway-data:
+
+networks:
+  store:
+  gateway:

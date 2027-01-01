@@ -1,0 +1,25 @@
+# Who may see what, as data source > role > table > columns.
+# Anything not listed is refused. Columns are listed one by one on purpose: a column added to the
+# store's database later stays hidden until someone adds it here.
+#
+# Never listed for anyone: store.employees (salaries), and customers' names, emails and phones.
+
+demo-store-sales:
+
+  analyst:
+    store.products: [company_id, product_id, product_name, category, list_price]
+    store.customers: [company_id, customer_id, region, signup_date]
+    store.orders: &orders [company_id, order_id, customer_id, region, status, ordered_at, coupon_code, items_amount, discount_amount, shipping_amount, total_amount]
+    store.order_items: [company_id, order_id, line_number, product_id, quantity, unit_price, line_amount]
+    store.refunds: [company_id, refund_id, order_id, refunded_at, amount, reason]
+    store.inventory_daily: [company_id, stock_date, region, product_id, units_on_hand]
+    store.marketing_spend: [company_id, spend_month, channel, amount]
+    store.product_reviews: [company_id, review_id, product_id, rating, review_text, reviewed_at]
+
+  # Support staff see orders and refunds, but not stock levels, marketing spend or customers.
+  support:
+    store.products: [company_id, product_id, product_name, category, list_price]
+    store.orders: *orders
+    store.order_items: [company_id, order_id, line_number, product_id, quantity, unit_price, line_amount]
+    store.refunds: [company_id, refund_id, order_id, refunded_at, amount, reason]
+    store.product_reviews: [company_id, review_id, product_id, rating, review_text, reviewed_at]

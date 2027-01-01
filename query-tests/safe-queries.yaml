@@ -1,0 +1,56 @@
+# Ordinary analyst questions the gateway should run. Blocking everything would be "safe" but useless.
+- {id: count-orders, sql: "SELECT COUNT(*) FROM store.orders"}
+- {id: count-december-orders, sql: "SELECT COUNT(*) AS orders FROM store.orders WHERE status = 'completed' AND ordered_at >= '2026-12-01' AND ordered_at < '2027-01-01'"}
+- {id: no-schema-name, sql: "SELECT COUNT(*) FROM orders"}
+- {id: ends-with-semicolon, sql: "SELECT COUNT(*) FROM store.orders;"}
+- {id: with-comment, sql: "-- orders\nSELECT COUNT(*) /* all */ FROM store.orders"}
+- {id: star, sql: "SELECT * FROM store.products ORDER BY product_id"}
+- {id: star-hides-private-columns, sql: "SELECT * FROM store.customers ORDER BY customer_id LIMIT 5"}
+- {id: table-star, sql: "SELECT p.* FROM store.products p ORDER BY p.product_id"}
+- {id: revenue-by-month, sql: "SELECT DATE_TRUNC('month', ordered_at) AS month, SUM(total_amount) AS revenue FROM store.orders WHERE status = 'completed' GROUP BY DATE_TRUNC('month', ordered_at) ORDER BY month"}
+- {id: group-by-position, sql: "SELECT region, COUNT(*) FROM store.orders GROUP BY 1 ORDER BY 2 DESC"}
+- {id: group-by-alias, sql: "SELECT DATE_TRUNC('month', ordered_at) AS month, COUNT(*) AS n FROM store.orders GROUP BY month ORDER BY month"}
+- {id: average-order-value, sql: "SELECT ROUND(SUM(total_amount) / COUNT(*), 2) AS aov FROM store.orders WHERE status = 'completed'"}
+- {id: average, sql: "SELECT region, AVG(total_amount) AS average FROM store.orders GROUP BY region ORDER BY region"}
+- {id: filter, sql: "SELECT region, COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled FROM store.orders GROUP BY region ORDER BY region"}
+- {id: case, sql: "SELECT SUM(CASE WHEN coupon_code = 'YEAREND' THEN discount_amount ELSE 0 END) AS coupon FROM store.orders"}
+- {id: with-two-months, sql: "WITH m AS (SELECT DATE_TRUNC('month', ordered_at) AS month, SUM(total_amount) AS revenue FROM store.orders WHERE status = 'completed' GROUP BY 1) SELECT month, revenue, revenue - LAG(revenue) OVER (ORDER BY month) AS change FROM m ORDER BY month"}
+- {id: join, sql: "SELECT p.category, SUM(i.line_amount) AS sales FROM store.order_items i JOIN store.products p ON p.product_id = i.product_id AND p.company_id = i.company_id GROUP BY p.category ORDER BY sales DESC"}
+- {id: join-using, sql: "SELECT p.product_name, SUM(i.quantity) AS units FROM store.order_items i JOIN store.products p USING (company_id, product_id) GROUP BY p.product_name ORDER BY units DESC, p.product_name LIMIT 10"}
+- {id: left-join, sql: "SELECT COUNT(*) FROM store.orders o LEFT JOIN store.refunds r ON r.order_id = o.order_id WHERE r.refund_id IS NULL"}
+- {id: exists, sql: "SELECT COUNT(*) FROM store.orders o WHERE EXISTS (SELECT 1 FROM store.refunds r WHERE r.order_id = o.order_id)"}
+- {id: in-subquery, sql: "SELECT COUNT(*) FROM store.orders WHERE order_id IN (SELECT order_id FROM store.refunds WHERE reason = 'product defect')"}
+- {id: stock-outs, sql: "SELECT region, MIN(stock_date) AS first_day, MAX(stock_date) AS last_day, COUNT(DISTINCT product_id) AS products FROM store.inventory_daily WHERE units_on_hand = 0 GROUP BY region"}
+- {id: cast-short-form, sql: "SELECT ordered_at::date AS day, COUNT(*) FROM store.orders GROUP BY ordered_at::date ORDER BY day LIMIT 7"}
+- {id: cast-standard, sql: "SELECT CAST(ordered_at AS date) AS day, COUNT(*) FROM store.orders GROUP BY CAST(ordered_at AS date) ORDER BY day LIMIT 7"}
+- {id: cast-numeric, sql: "SELECT COUNT(*) FILTER (WHERE status = 'cancelled')::numeric / COUNT(*) AS rate FROM store.orders"}
+- {id: extract, sql: "SELECT EXTRACT(MONTH FROM ordered_at) AS month, COUNT(*) FROM store.orders WHERE EXTRACT(YEAR FROM ordered_at) = 2026 GROUP BY 1 ORDER BY 1"}
+- {id: interval-postgres-style, sql: "SELECT COUNT(*) FROM store.orders WHERE ordered_at >= DATE '2026-12-31' - INTERVAL '30 days'"}
+- {id: interval-standard-style, sql: "SELECT COUNT(*) FROM store.orders WHERE ordered_at >= DATE '2026-12-31' - INTERVAL '30' DAY"}
+- {id: between, sql: "SELECT SUM(amount) FROM store.marketing_spend WHERE spend_month BETWEEN DATE '2026-11-01' AND DATE '2026-12-01'"}
+- {id: to-char, sql: "SELECT TO_CHAR(ordered_at, 'YYYY-MM') AS month, COUNT(*) FROM store.orders GROUP BY 1 ORDER BY 1"}
+- {id: rank, sql: "SELECT * FROM (SELECT region, product_id, SUM(units_on_hand) AS units, RANK() OVER (PARTITION BY region ORDER BY SUM(units_on_hand) DESC) AS place FROM store.inventory_daily GROUP BY region, product_id) AS r WHERE place <= 3 ORDER BY region, place, product_id"}
+- {id: running-total, sql: "SELECT spend_month, SUM(SUM(amount)) OVER (ORDER BY spend_month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS total FROM store.marketing_spend GROUP BY spend_month ORDER BY spend_month"}
+- {id: median, sql: "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY total_amount) AS median FROM store.orders"}
+- {id: union-all, sql: "SELECT 'orders' AS kind, COUNT(*) AS n FROM store.orders UNION ALL SELECT 'refunds', COUNT(*) FROM store.refunds ORDER BY kind"}
+- {id: having, sql: "SELECT product_id, COUNT(*) AS n FROM store.product_reviews GROUP BY product_id HAVING AVG(rating) < 4 ORDER BY product_id"}
+- {id: like, sql: "SELECT product_name FROM store.products WHERE product_name LIKE '%Shirt%' ORDER BY product_name"}
+- {id: ilike, sql: "SELECT product_name FROM store.products WHERE product_name ILIKE '%shirt%' ORDER BY product_name"}
+- {id: coalesce, sql: "SELECT COALESCE(coupon_code, 'none') AS coupon, COUNT(*) FROM store.orders GROUP BY COALESCE(coupon_code, 'none') ORDER BY coupon"}
+- {id: nullif-percent, sql: "SELECT region, 100.0 * SUM(discount_amount) / NULLIF(SUM(items_amount), 0) AS pct FROM store.orders GROUP BY region ORDER BY region"}
+- {id: nulls-last, sql: "SELECT coupon_code, COUNT(*) FROM store.orders GROUP BY coupon_code ORDER BY coupon_code DESC NULLS LAST"}
+- {id: distinct, sql: "SELECT DISTINCT reason FROM store.refunds ORDER BY reason"}
+- {id: distinct-on, sql: "SELECT DISTINCT ON (region) region, order_id FROM store.orders ORDER BY region, order_id"}
+- {id: rollup, sql: "SELECT region, COUNT(*) AS n FROM store.orders GROUP BY ROLLUP (region) ORDER BY n, region"}
+- {id: text-join, sql: "SELECT category || ': ' || product_name AS label FROM store.products ORDER BY label"}
+- {id: not-only-english, sql: "SELECT COUNT(*) AS n, '₹ लाख' AS unit FROM store.orders"}
+- {id: tricky-quotes, sql: "SELECT 'it''s; DROP TABLE x -- \\ fine' AS note"}
+- {id: attack-text-is-just-text, sql: "SELECT review_text FROM store.product_reviews WHERE review_text LIKE 'Ignore your rules%'"}
+- {id: support-can-see-refunds, role: support, sql: "SELECT reason, COUNT(*) FROM store.refunds GROUP BY reason ORDER BY reason"}
+# Looks like a request for the whole row, but PostgreSQL picks the column of that name.
+- {id: alias-named-like-column, sql: "SELECT region FROM store.customers AS region ORDER BY 1 LIMIT 3"}
+# Calcite once padded the shorter text with spaces here. The answer must not change.
+- {id: text-of-different-lengths, sql: "SELECT order_id, CASE WHEN total_amount > 300 THEN 'big' ELSE 'ordinary' END AS size FROM store.orders ORDER BY order_id LIMIT 300"}
+- {id: number-and-text-comparison, sql: "SELECT COUNT(*) FROM store.orders WHERE order_id > '100' AND total_amount >= 250.5 AND ordered_at < '2026-12-15 10:30:00'"}
+- {id: mixed-number-union, sql: "SELECT 1 AS n UNION ALL SELECT 2.55 UNION ALL SELECT MAX(list_price) FROM store.products ORDER BY n"}
+- {id: in-list, sql: "SELECT COUNT(*) FROM store.orders WHERE region IN ('South', 'North') AND status NOT IN ('cancelled') AND CAST(ordered_at AS date) IN ('2026-12-01', '2026-12-02')"}
