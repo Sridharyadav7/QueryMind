@@ -1,0 +1,17 @@
+# Secrets: start.ps1 creates .env with random passwords. Never commit it.
+.env
+
+# Java
+target/
+*.class
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Editors
+.idea/
+.vscode/
+*.iml
