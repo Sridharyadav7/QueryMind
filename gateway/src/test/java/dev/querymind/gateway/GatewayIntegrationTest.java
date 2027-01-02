@@ -130,6 +130,48 @@ class GatewayIntegrationTest {
                 .isFalse();
     }
 
+    /** Requirement F37: these results go to the AI, so private details must not be in them. */
+    @Test
+    void hidesPrivateDetailsInReviewsHoweverTheyAreAskedFor() throws Exception {
+        for (String sql : List.of(
+                "SELECT review_text FROM store.product_reviews WHERE review_id = 21",
+                "SELECT * FROM store.product_reviews WHERE review_id = 21",
+                "SELECT review_text AS product_name FROM store.product_reviews WHERE review_id = 21",
+                "SELECT x.product_name FROM (SELECT review_text AS product_name FROM store.product_reviews WHERE review_id = 21) AS x",
+                "WITH t AS (SELECT * FROM store.product_reviews) SELECT review_text FROM t WHERE review_id = 21 ORDER BY 1",
+                "SELECT product_name FROM store.products WHERE product_id = 1 UNION ALL SELECT review_text FROM store.product_reviews WHERE review_id = 21",
+                "SELECT MAX(review_text) AS m FROM store.product_reviews WHERE review_id = 21",
+                "SELECT LOWER(review_text) || '!' AS m FROM store.product_reviews WHERE review_id = 21",
+                "SELECT (SELECT review_text FROM store.product_reviews WHERE review_id = 21) AS m FROM store.products WHERE product_id = 1",
+                "SELECT COALESCE(NULL, review_text) AS m FROM store.product_reviews WHERE review_id = 21")) {
+            JsonNode answer = ask("analyst", sql);
+            assertThat(answer.path("status").asString()).as(sql + answer).isEqualTo("OK");
+            assertThat(answer.path("rows").toString().toLowerCase()).as(sql)
+                    .contains("[hidden]", "broke").doesNotContain("meera", "98765", "example");
+        }
+    }
+
+    @Test
+    void keepsOrdinaryColumnsReadableNextToReviews() throws Exception {
+        JsonNode answer = ask("analyst", "SELECT p.product_name, r.reviewed_at, r.rating, r.review_text "
+                + "FROM store.product_reviews r JOIN store.products p ON p.product_id = r.product_id "
+                + "WHERE r.review_id = 21 ORDER BY p.product_name");
+        assertThat(answer.path("rows").path(0).toString())
+                .startsWith("[\"Linen Shirt\",\"2026-12-21 00:00:00\",1,").contains("[hidden]");
+    }
+
+    @Test
+    void listsOnlyTheTablesARoleMaySee() throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port
+                + "/v1/tables?companyId=demo-store&dataSourceId=demo-store-sales&role=support"));
+        assertThat(HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString()).statusCode())
+                .isEqualTo(401);
+        String tables = HTTP.send(request.header("Authorization", "Bearer " + TOKEN).build(),
+                HttpResponse.BodyHandlers.ofString()).body();
+        assertThat(tables).contains("store.orders", "total_amount")
+                .doesNotContain("marketing_spend", "employees", "email");
+    }
+
     private static final String ENDLESS = "SELECT COUNT(*) FROM store.orders a, store.orders b, "
             + "store.orders c, store.orders d WHERE a.total_amount + b.total_amount < c.order_id";
 

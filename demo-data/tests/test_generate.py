@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
-from answers import KEY_FILE, answer_key  # noqa: E402
+from answers import KEY_FILE, QUESTIONS_FILE, answer_key, test_questions  # noqa: E402
 from generate import (BEST_SELLERS, COMPANY_ID, MONTHS, STOCKOUT_REGION, generate,  # noqa: E402
                       in_stockout)
 
@@ -23,6 +23,8 @@ class DemoStoreTest(unittest.TestCase):
 
     def test_answer_key_matches_the_data(self):
         self.assertEqual(json.loads(KEY_FILE.read_text(encoding="utf-8")), answer_key(self.data))
+        self.assertEqual(json.loads(QUESTIONS_FILE.read_text(encoding="utf-8")),
+                         test_questions(self.data))
 
     def test_headline_figures_match_the_requirements(self):
         key = answer_key(self.data)

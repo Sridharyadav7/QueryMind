@@ -1,0 +1,87 @@
+# The only words that get through in text people typed, such as reviews. Everything else is hidden.
+# Add ordinary words freely, in small letters. Never add a word that is also a person's name
+# (rose, grace, mark, hope, joy), a place, or a street word.
+
+# small words
+a i an the this that these those it its it's he she they we you me my mine our ours your yours his
+her hers their theirs them him us who whom whose which what when where why how and or but nor so yet
+if then else than as at by for from in into of off on onto out over to up down with without within
+about above across after again against along among around away back because before behind below
+between beyond both during each either every everyone everything except few first last later least
+less many more most much neither never next no nobody none not nothing now often once one only other
+others another any anyone anything own per quite rather same several since some someone something
+sometimes soon still such there therefore though through throughout till together too toward towards
+twice under until upon very via was were is are am be been being do does did doing done don't
+doesn't didn't isn't aren't wasn't weren't won't wouldn't can can't cannot could couldn't should
+shouldn't would has hasn't have haven't had hadn't having i'm i've i'd i'll you're you've they're
+they've we're we've that's there's what's ok okay yes please thanks thank also always already almost
+maybe perhaps really just even ever instead however whatever whenever whether while ago here
+
+# numbers and time
+two three four five six seven eight nine ten dozen half hundred thousand second third time times day
+days daily week weeks weekly month months monthly year years hour hours minute minutes today tomorrow
+yesterday morning evening night early late earlier recently monday tuesday wednesday thursday friday
+saturday sunday january february october november december
+
+# opinions
+good great nice fine bad poor worst worse best better excellent perfect amazing awesome wonderful
+lovely beautiful pretty ugly horrible terrible awful average decent fantastic superb cheap expensive
+costly affordable worth value happy unhappy satisfied unsatisfied disappointed disappointing
+disappointment pleased sad angry upset love loved loves like liked likes hate hated enjoy enjoyed
+recommend recommended wish hoping expected expect expecting expectation expectations comfortable
+uncomfortable comfy cozy stylish elegant simple classy trendy durable sturdy solid strong weak flimsy
+fragile useful useless waste wasted genuine fake original quality rude polite friendly super totally completely
+absolutely definitely especially exactly extremely fairly highly honestly mostly overall slightly
+surprisingly truly unfortunately
+
+# shopping
+product products item items order orders ordered ordering buy buying bought purchase purchased
+purchasing sell selling seller sold shop shopping store stores online website app price prices priced
+pricing cost costs money paid pay paying payment refund refunds refunded return returns returned
+returning replace replaced replacement exchange exchanged cancel cancelled discount discounts coupon
+coupons offer offers sale deal deals free stock available unavailable delivery deliver delivered
+delivering shipping shipped courier package packaged packaging packed pack parcel box boxes arrived
+arrive arrives received receive receiving sent send sending waiting wait waited delay delayed customer
+customers support service team company brand warranty guarantee invoice bill cash card bank account
+number phone email address name called call calls calling message messages contact contacted complaint
+complained complain reply replied respond responded response staff employee employees salary salaries
+manager agent person people
+
+# things and how they look
+shirt shirts t-shirt tee shoes shoe sneakers sandals boots flip flops loafers heel heels sole soles
+lace laces socks sock jeans trousers pants shorts skirt dress kurta saree dupatta scarf jacket coat
+sweater sweatshirt hoodie gloves cap hat belt wallet watch sunglasses bag bags backpack tote duffel
+sleeve sleeves strap straps zip zipper button buttons pocket pockets collar hem seam seams stitch
+stitches stitching thread threads fabric cloth material cotton linen wool silk denim leather canvas
+rubber plastic metal print printed prints pattern design designs colour colours color colors coloured
+colored black white red blue green yellow orange pink purple brown grey gray dark light bright dull
+faded fade fades fading picture pictures photo photos image images shown show shows showing size sizes
+sized small smaller medium large larger big bigger tiny huge long longer short shorter wide narrow
+tight loose fit fits fitted fitting length width weight heavy thick thin soft hard rough smooth
+stiff stretchy warm cool cold hot dry wet clean dirty new old used
+
+# what happens to them
+broke broken break breaks breaking tear tears tore torn ripped rip rips crack cracked cracks damaged
+damage defect defects defective faulty fault faults problem problems issue issues wrong missing lost
+stained stain stains smell smells smelly peeling peeled peel came come comes coming off apart fell
+fall falls falling failed fail fails stopped stop stops works work worked working wear wears wearing
+wore worn wash washed washes washing shrink shrank shrunk bleed bleeds leak leaks slip slips slipped
+slippery hurt hurts pain blister blisters feet foot toe toes ankle leg legs hand hands arm arms
+shoulder shoulders waist chest neck back body skin itchy run runs running walk walks walking gym
+travel office home house work school college party wedding gift gifts gifted birthday kids kid child
+children baby son daughter husband wife mother father brother sister mom dad friend friends family
+
+# common actions
+ask asked asking tell told telling say says said saying give gave given gives giving get gets got
+getting go goes going gone went make makes made making take takes took taken taking keep keeps kept
+keeping put puts let lets look looks looked looking see sees saw seen seeing seem seems seemed feel
+feels felt feeling find finds found finding think thinks thought know knows knew known want wants
+wanted need needs needed use uses using try tries tried trying open opened opening close closed
+change changed changes check checked checking help helped helpful helps read write wrote written
+ignore ignored rule rules follow followed start started starts end ended ends turn turned turns hold
+holds held carry carries carried set left right add added choose chose chosen compare compared
+different difference similar same matched match matches matching full empty whole part parts side
+sides top bottom front inside outside near far high low higher lower easy easily difficult quick
+quickly slow slowly fast careful carefully enough extra able unable sure true false real reason way
+ways thing things lot lots bit kind type sort example point review reviews star stars rating rated
+rate all

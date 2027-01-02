@@ -13,7 +13,12 @@ public record VisibleSchema(Map<String, Map<String, List<Column>>> schemas) {
 
     /**
      * @param jdbcType a constant from {@link java.sql.Types}
+     * @param freeText true if people type into this column, so it may hold private details
      */
-    public record Column(String name, int jdbcType, int precision, int scale) {
+    public record Column(String name, int jdbcType, int precision, int scale, boolean freeText) {
+
+        public Column asFreeText() {
+            return new Column(name, jdbcType, precision, scale, true);
+        }
     }
 }

@@ -1,5 +1,7 @@
-# Starts stage 1 of QueryMind. Use start.ps1, which creates the passwords first.
-# The two databases are kept apart on purpose: store-db belongs to the customer, gateway-db to us.
+# Starts QueryMind. Use start.ps1, which creates the passwords first.
+#
+# The networks decide who can talk to whom. Only the gateway can reach store-db, the customer's
+# database. The AI worker can reach Temporal and nothing else of ours.
 
 name: querymind
 
@@ -32,10 +34,11 @@ services:
       POSTGRES_DB: gateway
       POSTGRES_USER: gateway_owner
       POSTGRES_PASSWORD: ${GATEWAY_DB_OWNER_PASSWORD:?Run start.ps1}
-      GATEWAY_DB_APP_PASSWORD: ${GATEWAY_DB_APP_PASSWORD}
+      DB_APP_USER: gateway_app
+      DB_APP_PASSWORD: ${GATEWAY_DB_APP_PASSWORD}
     volumes:
       - gateway-data:/var/lib/postgresql
-      - ./infra/gateway-db-users.sh:/docker-entrypoint-initdb.d/gateway-db-users.sh:ro
+      - ./infra/db-users.sh:/docker-entrypoint-initdb.d/db-users.sh:ro
     networks: [gateway]
     healthcheck:
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, gateway_owner, -d, gateway]
@@ -53,7 +56,7 @@ services:
       STORE_DB_URL: jdbc:postgresql://store-db/store
       STORE_DB_READER_PASSWORD: ${STORE_DB_READER_PASSWORD}
     ports: ["127.0.0.1:8081:8081"] # only this computer can reach it
-    networks: [store, gateway]
+    networks: [store, gateway, queries]
     mem_limit: 768m
     depends_on:
       demo-data: {condition: service_completed_successfully}
@@ -63,10 +66,94 @@ services:
       interval: 3s
       retries: 40
 
+  temporal:
+    image: temporalio/temporal:1.11.0
+    command: [server, start-dev, --ip, 0.0.0.0, --db-filename, /home/temporal/temporal.db, --log-level, warn]
+    volumes: [temporal-data:/home/temporal]
+    ports:
+      - "127.0.0.1:7233:7233"
+      - "127.0.0.1:8233:8233" # open http://localhost:8233 to watch each step
+    networks: [temporal]
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, temporal, operator, cluster, health]
+      interval: 3s
+      retries: 40
+
+  backend-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: backend
+      POSTGRES_USER: backend_owner
+      POSTGRES_PASSWORD: ${BACKEND_DB_OWNER_PASSWORD:?Run start.ps1}
+      DB_APP_USER: backend_app
+      DB_APP_PASSWORD: ${BACKEND_DB_APP_PASSWORD}
+    volumes:
+      - backend-data:/var/lib/postgresql
+      - ./infra/db-users.sh:/docker-entrypoint-initdb.d/db-users.sh:ro
+    networks: [backend]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, backend_owner, -d, backend]
+      interval: 2s
+      retries: 30
+
+  backend:
+    build: backend
+    environment:
+      BACKEND_DB_URL: jdbc:postgresql://backend-db/backend
+      BACKEND_DB_OWNER_PASSWORD: ${BACKEND_DB_OWNER_PASSWORD}
+      BACKEND_DB_APP_PASSWORD: ${BACKEND_DB_APP_PASSWORD}
+      BACKEND_API_TOKEN: ${BACKEND_API_TOKEN}
+      GATEWAY_URL: http://gateway:8081
+      GATEWAY_API_TOKEN: ${GATEWAY_API_TOKEN}
+      TEMPORAL_ADDRESS: temporal:7233
+      EVIDENCE_FOLDER: /evidence
+    volumes: [evidence:/evidence]
+    ports: ["127.0.0.1:8080:8080"] # only this computer can reach it
+    networks: [backend, queries, temporal]
+    mem_limit: 768m
+    depends_on:
+      gateway: {condition: service_healthy}
+      backend-db: {condition: service_healthy}
+      temporal: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 3s
+      retries: 40
+
+  # Pretend replies by default, so nothing here costs money. It gets no passwords or tokens.
+  ai-worker:
+    build: ai-worker
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      AI_MODEL: pretend
+    networks: [temporal]
+    mem_limit: 256m
+    restart: on-failure
+    depends_on:
+      temporal: {condition: service_healthy}
+
+  # Runs only when asked, through score.ps1.
+  score:
+    build: ai-worker
+    profiles: [score]
+    command: [python, -u, -m, querymind_ai.score, /questions.json]
+    environment:
+      BACKEND_URL: http://backend:8080
+      BACKEND_API_TOKEN: ${BACKEND_API_TOKEN}
+    volumes: [./demo-data/test-questions.json:/questions.json:ro]
+    networks: [queries]
+
 volumes:
   store-data:
   gateway-data:
+  temporal-data:
+  backend-data:
+  evidence:
 
 networks:
   store:
   gateway:
+  queries:
+  temporal:
+  backend:
